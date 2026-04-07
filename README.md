@@ -240,6 +240,3 @@ pio device monitor
 
 ---
 
-## 许可证与声明
-
-本项目为毕业设计相关代码与文档；第三方库遵循其各自许可证（见各 `platformio.ini` 中 `lib_deps`）。
