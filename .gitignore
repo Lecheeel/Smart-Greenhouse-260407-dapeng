@@ -1,0 +1,169 @@
+# ========== PlatformIO（dp_esp32 / dp_stm32 / dapenglocal）==========
+# 构建产物与依赖缓存，体积大且可重建：pio run
+.pio/
+
+# 编译数据库（pio run -t compiledb 等生成，常含本机绝对路径）
+compile_commands.json
+**/compile_commands.json
+
+# 旧版 / 工具链遗留（若出现可忽略）
+.gcc-flags.json
+.clang_complete
+
+# VS Code / C++ 扩展生成的本地索引（路径因机器而异）
+**/.vscode/.browse.c_cpp_db*
+**/.vscode/ipch/
+
+# clangd 等语言服务器的本地缓存
+.cache/
+**/.cache/clangd/
+
+# ========== LaTeX / XeLaTeX / pdfLaTeX / LuaLaTeX 构建中间产物 ==========
+# 核心辅助（每次编译都会变，勿提交）
+*.aux
+*.lof
+*.log
+*.lot
+*.fls
+*.out
+*.toc
+*.fmt
+*.fot
+*.cb
+*.cb2
+.*.lb
+
+# 中间格式 / 转换
+*.dvi
+*.xdv
+*-converted-to.*
+# 同步正向/反向搜索（未压缩与压缩两种）
+*.synctex
+*.synctex.gz
+*.synctex(busy)
+*.pdfsync
+
+# latexmk
+*.fdb_latexmk
+
+# BibTeX / BibLaTeX / biber
+*.bbl
+*.bcf
+*.blg
+*-blx.bib
+*.run.xml
+
+# makeindex / xindy
+*.idx
+*.ilg
+*.ind
+*.ist
+*.xdy
+
+# glossaries / nomencl / acronyms
+*.acn
+*.acr
+*.alg
+*.glo
+*.gls
+*.glg
+*.glsdefs
+*.nlo
+*.nls
+*.ntn
+
+# hyperref / bookmark
+*.brf
+
+# listings / 代码抄录
+*.lol
+*.pygstyle
+*.pygtex
+*_minted*
+
+# Beamer
+*.nav
+*.snm
+*.vrb
+
+# minitoc / titletoc 等
+*.maf
+*.mtc*
+*.slf*
+*.slt*
+*.stc*
+
+# TikZ 外部化 / standalone
+*.dpth
+*.md5
+*.dep
+*.pgf
+*.auxlock
+
+# 其他工具链
+*.4ct
+*.4tc
+*.idv
+*.lg
+*.trc
+*.xref
+*.spl
+*.upa
+
+# ========== 操作系统 ==========
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+.directory
+*.lnk
+
+# ========== 编辑器与临时文件 ==========
+*.swp
+*.swo
+*~
+*.bak
+*.tmp
+*.orig
+*.rej
+*.stackdump
+
+# ========== 其他 IDE / 构建系统（若以后引入）==========
+.idea/
+cmake-build-*/
+build/
+out/
+install/
+
+# ========== Python ==========
+__pycache__/
+*.pyc
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+
+# ========== Node（若以后为文档/工具加前端）==========
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ========== 本地环境与密钥（勿提交真实密码/密钥）==========
+.env
+.env.local
+.env.*.local
+*.pem
+secrets.h
+
+# ========== 测试覆盖率等 ==========
+.coverage
+htmlcov/
+
+
+*/.vscode/
+.vscode/
+.cursor/
+*.cursor/

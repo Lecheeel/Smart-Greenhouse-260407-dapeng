@@ -1,0 +1,114 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{ctexart}
+
+\usepackage{geometry}
+\geometry{left=20mm,right=20mm,top=22mm,bottom=24mm}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=teal!70!black}
+
+\definecolor{hdr}{RGB}{45,106,79}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{\Huge 硬件接口与原理说明\\\Large 智能大棚控制系统（固件对应版）}
+\author{（与实物接线核对后使用）}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\begin{center}\small\color{gray}
+本文档依据 \texttt{dp\_stm32}、\texttt{dp\_esp32} 源码中的引脚定义整理；\\
+若改版布线，请以当前 \texttt{main.cpp} / \texttt{co2\_sensor} 为准并同步修改本文。\\
+编译：\texttt{xelatex 硬件接口与原理说明.tex}
+\end{center}
+\vspace{0.6em}
+\hrule
+\vspace{0.8em}
+
+\section*{系统结构（一句话）}
+
+STM32 负责\textbf{模拟量采集、DHT 温湿度、继电器与补光灯}；ESP32-S3 负责\textbf{与 STM32 串口对接、CO\textsubscript{2} 串口模块、I2C 显示屏、WiFi 网页}。两块板用\textbf{UART 串口}交叉连接（TX--RX、RX--TX），共地。
+
+\section*{一、板间互连（UART）}
+
+\begin{center}
+\begin{tabular}{@{}L{3.2cm}L{4.5cm}L{5.8cm}@{}}
+\toprule
+\textbf{信号} & \textbf{ESP32-S3} & \textbf{STM32F103} \\
+\midrule
+ESP32 $\rightarrow$ STM32（发指令） & GPIO17 (UART1\_TX) & PA3 (USART2\_RX) \\
+STM32 $\rightarrow$ ESP32（上报 JSON） & GPIO18 (UART1\_RX) & PA2 (USART2\_TX) \\
+公共地 & GND & GND \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{方式：}硬件 UART，波特率 \textbf{115200}，8 数据位、无校验、1 停止位（常记作 8N1）。\\
+\textbf{原理简述：}双方按约定速率逐位收发；STM32 周期性发送一行 JSON 文本并以换行结束；ESP32 下发形如 \texttt{CMD:设备:状态} 的文本行。比软件模拟串口更稳定、占用 CPU 更少。
+
+\section*{二、STM32 侧模块与引脚}
+
+\begin{center}
+\small
+\begin{tabular}{@{}L{2.8cm}L{2cm}L{2.6cm}L{5.6cm}@{}}
+\toprule
+\textbf{模块/功能} & \textbf{引脚} & \textbf{接口类型} & \textbf{原理要点} \\
+\midrule
+土壤湿度模块 & PA0 & ADC 模拟输入 & 传感器输出随湿度变化的电压；MCU 内 ADC 采样为 0$\sim$4095（12 位），数值越大一般表示越湿（依模块说明为准）。 \\
+光照传感器 & PA1 & ADC 模拟输入 & 光敏元件改变电压；ADC 读数反映明暗，固件中可再映射、展宽便于显示。 \\
+DHT11 温湿度 & PB10 & 数字 GPIO（DHT 单线时序） & 传感器按固定时序在一条线上发数字帧；库函数解析出温度（℃）与相对湿度（\%）。 \\
+与 ESP32 通信 & PA2 / PA3 & USART2 硬件串口 & 见上一节。 \\
+继电器--风扇 & PB12 & 数字输出 & 高电平吸合继电器，由继电器再去通断风扇强电回路，保护 MCU。 \\
+继电器--水泵 & PB13 & 数字输出 & 同上。 \\
+继电器--喷雾 & PB14 & 数字输出 & 同上。 \\
+补光 LED & PC13 & 数字输出 & 高电平点亮补光灯（具体电流能力以电路为准）。 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{三、ESP32-S3 侧模块与引脚}
+
+\begin{center}
+\small
+\begin{tabular}{@{}L{2.8cm}L{2cm}L{2.6cm}L{5.6cm}@{}}
+\toprule
+\textbf{模块/功能} & \textbf{引脚} & \textbf{接口类型} & \textbf{原理要点} \\
+\midrule
+与 STM32 通信 & GPIO18(RX) / GPIO17(TX) & UART1 硬件串口 & 与 STM32 USART2 对接，115200~8N1。 \\
+JW01 CO\textsubscript{2} 模块 & GPIO46(RX) / GPIO47(TX) & UART2 硬件串口 & 模块以固定帧（若干字节）周期上报浓度；固件按协议解析 PPM。波特率 \textbf{9600}，8N1。 \\
+OLED 显示屏 & GPIO8(SDA) / GPIO9(SCL) & I2C & 两线制：时钟线 SCL + 数据线 SDA，按 I2C 器件地址读写，用于刷屏显示。 \\
+USB 串口监视 & 默认 USB 或 UART0 & 调试串口 & \texttt{Serial} 打印日志，与 STM32 链路无关。 \\
+WiFi（热点） & 片上射频 & IEEE 802.11 & ESP32 内置射频与协议栈，开启 AP 后手机浏览器访问网页，无需外网。 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{四、接口类型速查（答辩可用口语）}
+
+\begin{description}[leftmargin=2em,labelwidth=5.5em,labelsep=0.5em]
+\item[ADC（模数转换）] 把\textbf{连续变化的电压}变成\textbf{整数}（如 0$\sim$4095），适合土壤、光照等模拟传感器。
+\item[UART（串口）] 两根数据线 TX/RX（加地线）按约定波特率\textbf{异步}传字节流；本项目中用于\textbf{双板对话}和\textbf{CO\textsubscript{2} 模块}。
+\item[I2C] 多设备可共用 SDA/SCL，通过地址区分；本项目中接 OLED。
+\item[数字 GPIO 输出] 只有高/低两种电平，用来\textbf{驱动继电器或小 LED}；大电流负载必须经继电器或驱动电路。
+\item[DHT11] 用\textbf{一条数据线}配合严格时间间隔传数据，程序里用现成库读取，不必展开时序细节。
+\end{description}
+
+\section*{五、数据流（帮助记忆）}
+
+STM32 读 ADC + DHT $\rightarrow$ 打包 JSON $\xrightarrow{\text{UART}}$ ESP32 $\rightarrow$ 网页/OLED 显示；\\
+用户或自动控制逻辑 $\rightarrow$ ESP32 发 \texttt{CMD:...} $\xrightarrow{\text{UART}}$ STM32 $\rightarrow$ GPIO 驱动继电器/补光灯。
+
+\vspace{1em}
+\hrule
+\begin{center}\small\color{gray}
+建议打印前对照开发板丝印与杜邦线再核对一遍引脚。
+\end{center}
+
+\end{document}

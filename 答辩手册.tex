@@ -1,0 +1,149 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{ctexart}
+
+\usepackage{geometry}
+\geometry{left=22mm,right=22mm,top=24mm,bottom=28mm}
+
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=teal!70!black,urlcolor=teal!60!black}
+
+% 配色
+\definecolor{qbg}{RGB}{245,250,248}
+\definecolor{qframe}{RGB}{45,106,79}
+\definecolor{accent}{RGB}{82,183,136}
+
+\setlist[itemize]{nosep,leftmargin=1.4em,topsep=2pt}
+
+% 问答环境
+\newtcolorbox{qa}[2][]{
+  enhanced,
+  colback=qbg,
+  colframe=qframe,
+  arc=3pt,
+  boxrule=0.6pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt,
+  fonttitle=\bfseries\color{white},
+  colbacktitle=qframe,
+  attach boxed title to top left={yshift=-2mm,xshift=4mm},
+  boxed title style={sharp corners,arc=2pt},
+  title={#2},
+  #1
+}
+
+\title{\Huge 毕业设计答辩备忘\\\Large 智能大棚控制系统}
+\author{（姓名学号请自行填写）}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\begin{center}
+\color{gray}\small
+口头回答时\textbf{先结论、再一两句补充}即可；不必背长段，抓住关键词。\\
+编译：\texttt{xelatex 答辩手册.tex}（需已安装 TeX 与 \texttt{ctex}）
+\end{center}
+\vspace{0.8em}
+\hrule
+\vspace{1em}
+
+\section*{一、项目整体}
+
+\begin{qa}{你的设计主要解决什么问题？}
+\textbf{答：}让大棚里的温湿度、土壤、光照、二氧化碳等环境能被\textbf{随时看见}，并能按设定规则\textbf{自动}开风扇、水泵、喷雾、补光灯等设备，减轻人工看管负担。手机连设备热点后打开网页就能看数据和手动控制。
+\end{qa}
+
+\begin{qa}{系统大致由哪些部分组成？}
+\textbf{答：}可以记四块：\textbf{传感器}测环境；\textbf{两块主控板}分工合作；\textbf{执行机构}（继电器接风扇、泵等）；\textbf{人机界面}（小屏幕 + 手机浏览器里的网页）。
+\end{qa}
+
+\section*{二、两块主控如何分工（老师常问）}
+
+\begin{qa}{为什么用两个主控，一个不够吗？}
+\textbf{答：}可以一个做，但这样分工更清楚：一块专门负责\textbf{接传感器、驱动继电器}，实时性较好；另一块负责\textbf{WiFi、网页、大屏显示}，算力更强。相当于一个管“现场”，一个管“上网和人机界面”。
+\end{qa}
+
+\begin{qa}{你这两个主控是如何通信的？（重点）}
+\textbf{答：}用三根线左右的\textbf{串口}（UART）直连：发和收交叉相接，双方约定同样的“语速”（波特率，例如 115200）。\\
+\textbf{往上送数据：}下位机周期性把传感器读数打成一段\textbf{JSON 文本}（像一行简短说明书）发给 ESP32。\\
+\textbf{往下发命令：}ESP32 需要开灯、关泵时，发\textbf{固定格式的短指令}（例如标明设备名和开/关），下位机收到后去驱动继电器。\\
+这样老师一听就懂：就是两根板子之间“串口线传文字”，不用讲协议栈细节。
+\end{qa}
+
+\begin{qa}{通信会不会乱码或丢数据？}
+\textbf{答：}用的是硬件串口，比软件模拟的稳定；数据按\textbf{行}发送（一行一条 JSON），解析简单。若现场干扰大，可以再说一句：实际布线尽量短、共地，波特率不要设得过高。答辩点到为止即可。
+\end{qa}
+
+\section*{三、功能与使用场景}
+
+\begin{qa}{用户怎么使用你的系统？}
+\textbf{答：}设备会开一个\textbf{WiFi 热点}，手机或电脑连上后浏览器打开提示的地址，就能看到实时数据和阈值设置；也可以手动开关设备。板子上还有\textbf{小屏幕}可显示关键信息。
+\end{qa}
+
+\begin{qa}{自动控制大致怎么工作的？}
+\textbf{答：}在程序里设了\textbf{阈值}，例如土壤太干就开水泵，湿度上来就关；温度或二氧化碳过高可以开风扇；太暗可以开补光。这些规则写在 ESP32 一侧，用当前传感器数值和阈值比较，再发指令给执行端。（若论文里写阈值可保存，可补一句：断电前保存，上电后仍按原设定运行。）
+\end{qa}
+
+\section*{四、传感器与执行}
+
+\begin{qa}{测了哪些量？}
+\textbf{答：}土壤湿度、环境温湿度、光照，以及二氧化碳浓度等（按你实物接线为准，答辩时与展板/实物一致）。土壤、光照等可由 STM32 侧采集；CO\textsubscript{2} 等可接在 ESP32 上，以你实际硬件为准。
+\end{qa}
+
+\begin{qa}{执行机构怎么接到主控上？}
+\textbf{答：}不直接让单片机带大功率负载，而是通过\textbf{继电器}：单片机只给“小信号”，继电器再去通断风扇、水泵等，保护主控安全。
+\end{qa}
+
+\section*{五、网页与显示}
+
+\begin{qa}{网页需要连互联网吗？}
+\textbf{答：}\textbf{不需要外网。}是设备自己开的局域网热点，手机连上就能访问，适合大棚现场没有外网的情况。
+\end{qa}
+
+\begin{qa}{网页和屏幕会不会不一致？}
+\textbf{答：}数据来自同一套程序里的变量，刷新时一起更新；设计上追求一致（若某处演示不同步，如实说明即可）。
+\end{qa}
+
+\section*{六、扩展功能（若论文/演示里有）}
+
+\begin{qa}{你做的“叶片病害识别”是怎么回事？}
+\textbf{答：}（按你实际实现简答）例如：在网页或流程里模拟一次“扫描—分析—给出是否疑似病害”的演示，用于展示物联网与图像/智能应用的结合。若主要是前端演示，就诚实说清是\textbf{演示流程}还是接入了真实模型。
+\end{qa}
+
+\section*{七、创新点、难点与不足}
+
+\begin{qa}{你觉得创新点在哪里？}
+\textbf{答：}把\textbf{环境采集、自动控制、无线网页、本地显示}做成一套完整装置；双主控分工明确；适合教学演示和实际大棚场景。不必夸大，\textbf{完整可用}本身就是价值。
+\end{qa}
+
+\begin{qa}{做的时候难在哪里？}
+\textbf{答：}可举一两点：例如\textbf{双板通信格式要约定清楚}、\textbf{阈值与自动控制要调参}、\textbf{网页与硬件状态同步}等。用生活化语言，不必堆术语。
+\end{qa}
+
+\begin{qa}{有什么不足或可以改进的？}
+\textbf{答：}态度题，宜诚恳。例如：未接云平台、未做多传感器冗余、规则控制较简单，以后可改成手机远程、历史曲线、更智能的决策等。老师主要听你的\textbf{思考}，不是挑刺。
+\end{qa}
+
+\section*{八、概念澄清（防追问）}
+
+\begin{qa}{JSON 是什么？（被问到再说）}
+\textbf{答：}就是一种\textbf{大家都认的文本格式}，用括号把“名字”和“数值”写在一起，方便程序解析。答辩一句话即可。
+\end{qa}
+
+\begin{qa}{波特率是什么？}
+\textbf{答：}串口通信每秒传多少位，双方必须设成一样，就像两个人说话语速要合拍。
+\end{qa}
+
+\begin{qa}{什么是阈值？}
+\textbf{答：}就是用户或程序设的“界线”，超过或低于它，就触发开或关设备。
+\end{qa}
+
+\vspace{1em}
+\hrule
+\begin{center}\small\color{gray}
+祝答辩顺利。可根据实际硬件与论文表述微调本文蓝字提示部分。
+\end{center}
+
+\end{document}
